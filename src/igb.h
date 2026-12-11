@@ -100,6 +100,8 @@ struct igb_adapter;
 
 #define IGB_MAX_VF_MC_ENTRIES             30
 #define IGB_MAX_VF_FUNCTIONS               8
+/* RAR entries reserved for PF MAC filters when sizing the VF filter pool */
+#define IGB_PF_MAC_FILTERS_RESERVED        3
 #define IGB_82576_VF_DEV_ID           0x10CA
 #define IGB_I350_VF_DEV_ID            0x1520
 #define IGB_MAX_UTA_ENTRIES              128
@@ -628,6 +630,7 @@ struct igb_adapter {
 	int msg_enable;
 
 	struct vf_mac_filter vf_macs;
+	struct vf_mac_filter *vf_mac_list;
 	struct igb_q_vector *q_vector[MAX_Q_VECTORS];
 	u32 eims_enable_mask;
 	u32 eims_other;
@@ -637,6 +640,8 @@ struct igb_adapter {
 	u16 tx_ring_count;
 	u16 rx_ring_count;
 	struct vf_data_storage *vf_data;
+	/* lock for VF resources */
+	spinlock_t vfs_lock;
 #ifdef IFLA_VF_MAX
 	int vf_rate_link_speed;
 #endif
