@@ -1137,6 +1137,7 @@ static int igb_set_eeprom(struct net_device *netdev,
 	u16 *eeprom_buff;
 	void *ptr;
 	int max_len, first_word, last_word, ret_val = 0;
+	u32 req_len;
 	struct e1000_nvm_access *nvm;
 	u32 magic;
 	u16 i;
@@ -1156,6 +1157,11 @@ static int igb_set_eeprom(struct net_device *netdev,
 		return -EFAULT;
 
 	max_len = hw->nvm.word_size * 2;
+
+	/* reject requests exceeding the NVM-sized staging buffer below */
+	if (check_add_overflow(eeprom->offset, eeprom->len, &req_len) ||
+	    req_len > (u32)max_len)
+		return -EFBIG;
 
 	first_word = eeprom->offset >> 1;
 	last_word = (eeprom->offset + eeprom->len - 1) >> 1;
@@ -3333,6 +3339,54 @@ static int igb_set_rss_hash_opt(struct igb_adapter *adapter,
 	return 0;
 }
 
+#ifdef HAVE_ETHTOOL_RXFH_FIELDS
+/**
+ * igb_get_rxfh_fields - get header fields used for flow hashing
+ * @netdev: network interface device structure
+ * @fields: ethtool rxfh fields to populate
+ *
+ * Newer kernels route ETHTOOL_GRXFH through this op instead of get_rxnfc.
+ */
+static int
+igb_get_rxfh_fields(struct net_device *netdev,
+		    struct ethtool_rxfh_fields *fields)
+{
+	struct igb_adapter *adapter = netdev_priv(netdev);
+	struct ethtool_rxnfc nfc = { .flow_type = fields->flow_type };
+	int err;
+
+	err = igb_get_rss_hash_opts(adapter, &nfc);
+	if (err)
+		return err;
+
+	fields->data = nfc.data;
+
+	return 0;
+}
+
+/**
+ * igb_set_rxfh_fields - set header fields used for flow hashing
+ * @netdev: network interface device structure
+ * @fields: ethtool rxfh fields to configure
+ * @extack: netlink extended ACK, unused
+ *
+ * Newer kernels route ETHTOOL_SRXFH through this op instead of set_rxnfc.
+ */
+static int
+igb_set_rxfh_fields(struct net_device *netdev,
+		    const struct ethtool_rxfh_fields *fields,
+		    struct netlink_ext_ack __always_unused *extack)
+{
+	struct igb_adapter *adapter = netdev_priv(netdev);
+	struct ethtool_rxnfc nfc = {
+		.flow_type = fields->flow_type,
+		.data = fields->data,
+	};
+
+	return igb_set_rss_hash_opt(adapter, &nfc);
+}
+#endif /* HAVE_ETHTOOL_RXFH_FIELDS */
+
 int igb_add_filter(struct igb_adapter *adapter, struct igb_nfc_filter *input)
 {
 	struct e1000_hw *hw = &adapter->hw;
@@ -3965,6 +4019,10 @@ static const struct ethtool_ops igb_ethtool_ops = {
 	.set_rxfh_indir		= igb_set_rxfh_indir,
 #endif /* HAVE_ETHTOOL_GSRSSH */
 #endif /* ETHTOOL_SRXFHINDIR */
+#ifdef HAVE_ETHTOOL_RXFH_FIELDS
+	.get_rxfh_fields	= igb_get_rxfh_fields,
+	.set_rxfh_fields	= igb_set_rxfh_fields,
+#endif /* HAVE_ETHTOOL_RXFH_FIELDS */
 #ifdef HAVE_ETHTOOL_GET_RX_RING_COUNT
 	.get_rx_ring_count	= igb_get_rx_ring_count,
 #endif /* HAVE_ETHTOOL_GET_RX_RING_COUNT */

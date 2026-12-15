@@ -1,3 +1,4 @@
+'\" t
 .\" Man page generated from reStructuredText.
 .
 .
@@ -27,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "IGB" "7" "September 25, 2026" "" "Linux igb README"
+.TH "IGB" "7" "November 24, 2026" "" "Linux igb README"
 .SH NAME
 igb \- igb Linux* Base Driver for Intel(R) Ethernet Network Connection
 .SS Contents
@@ -94,12 +95,12 @@ The igb driver supports IEEE 1588 time stamping for kernels 2.6.30 and newer.
 .sp
 See the \(dqIntel(R) Ethernet Adapters and Devices User Guide\(dq for additional
 information on features. It is available on the Intel website at
-\fI\%https://cdrdv2.intel.com/v1/dl/getContent/705831\fP\&.
+\X'tty: link https://cdrdv2.intel.com/v1/dl/getContent/705831'\fI\%https://cdrdv2.intel.com/v1/dl/getContent/705831\fP\X'tty: link'\&.
 .SH IDENTIFYING YOUR ADAPTER
 .sp
 For information on how to identify your adapter, and for the latest Intel
 network drivers, refer to the Intel Support website:
-\fI\%https://www.intel.com/support\fP\&.
+\X'tty: link https://www.intel.com/support'\fI\%https://www.intel.com/support\fP\X'tty: link'\&.
 .SH BUILDING AND INSTALLATION
 .SS How to Manually Build the Driver
 .INDENT 0.0
@@ -112,11 +113,9 @@ driver tar file:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 tar zxf igb\-<x.x.x>.tar.gz
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .IP 3. 3
@@ -125,11 +124,9 @@ for the driver tar:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 cd igb\-<x.x.x>/src/
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .IP 4. 3
@@ -137,11 +134,9 @@ Compile the driver module:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 make install
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -149,11 +144,9 @@ The binary will be installed as:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 /lib/modules/<KERNEL VER>/updates/drivers/net/ethernet/intel/igb/igb.ko
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -166,12 +159,10 @@ To check the version of the driver and then load it:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 modinfo igb
 modprobe igb
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -180,11 +171,9 @@ kernel before loading the new module:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 rmmod igb; modprobe igb
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .IP 6. 3
@@ -193,11 +182,9 @@ Assign an IP address to the interface by entering the following, where
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ip address add <IP_address>/<netmask bits> dev <ethX>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .IP 7. 3
@@ -207,11 +194,9 @@ that is being tested:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ping <IP_address>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .UNINDENT
@@ -228,11 +213,9 @@ For Red Hat distributions:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 dracut \-\-force
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -240,11 +223,9 @@ For Ubuntu:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 update\-initramfs \-u
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .UNINDENT
@@ -264,11 +245,9 @@ driver tar file:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 rpmbuild \-tb igb\-<x.x.x>.tar.gz
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -287,11 +266,9 @@ following commands, where \fB<RPM>\fP is the location of the RPM file:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 rpm \-Uvh <RPM>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -299,11 +276,9 @@ or:
 .INDENT 3.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 dnf/yum localinstall <RPM>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .UNINDENT
@@ -335,11 +310,9 @@ line with the following syntax:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 modprobe igb [<option>=<VAL1>,<VAL2>,...]
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -349,11 +322,9 @@ For example:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 modprobe igb InterruptThrottleRate=16000,16000
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -498,9 +469,8 @@ This parameter is also affected by the \fBVMDq\fP parameter in that it will limi
 the queues more. For example, if you set an 82575 device to VMDQ Mode 2, you
 will only be able to set 3 RSS queues. See the following table.
 .TS
-center;
-|l|l|.
-_
+box center;
+l|l.
 T{
 Model
 T}	T{
@@ -530,7 +500,6 @@ T{
 T}	T{
 8 1 1 1
 T}
-_
 .TE
 .SS VMDQ
 .sp
@@ -580,11 +549,9 @@ separated by a comma. This example will spawn 4 VFs on the first port:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 modprobe igb max_vfs=4
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -592,11 +559,9 @@ This example will spawn 2 VFs on the first port and 4 VFs on the second port:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 modprobe igb max_vfs=2,4
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -627,13 +592,11 @@ the old VLAN filter before the new VLAN filter is added. For example:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ip link set eth0 vf 0 vlan 100      // set vlan 100 for VF 0
 ip link set eth0 vf 0 vlan 0        // Delete vlan 100
 ip link set eth0 vf 0 vlan 200      // set a new vlan 200 for VF 0
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .UNINDENT
@@ -699,12 +662,10 @@ Example:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ethtool \-\-show\-eee <ethX>
 ethtool \-\-set\-eee <ethX> [eee on|off]
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .SS DMAC
@@ -746,7 +707,7 @@ disables its Tx/Rx queues until a VF driver reset occurs.
 The driver utilizes the ethtool interface for driver configuration and
 diagnostics, as well as displaying statistical information. The latest ethtool
 version is required for this functionality. Download it at
-\fI\%https://kernel.org/pub/software/network/ethtool/\fP\&.
+\X'tty: link https://kernel.org/pub/software/network/ethtool/'\fI\%https://kernel.org/pub/software/network/ethtool/\fP\X'tty: link'\&.
 .SS Viewing Link Messages
 .sp
 Link messages will not be displayed to the console if the distribution is
@@ -755,11 +716,9 @@ your console, set dmesg to 8 by entering the following:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 dmesg \-n 8
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -787,13 +746,11 @@ following to \fBmodules.conf\fP or \fB/etc/modprobe.conf\fP:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 alias eth0 igb
 alias eth1 igb
 options igb IntMode=2,1
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .SS Jumbo Frames
@@ -806,12 +763,10 @@ where \fB<ethX>\fP is the interface number:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ip link set mtu 9000 dev <ethX>
 ip link set up dev <ethX>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -821,12 +776,10 @@ Add \fBMTU=9000\fP to the following file to make the setting change permanent:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 \- For RHEL: \(ga\(ga/etc/sysconfig/network\-scripts/ifcfg\-<ethX>\(ga\(ga
 \- For SLES: \(ga\(ga/etc/sysconfig/network/<config_file>\(ga\(ga
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -870,11 +823,9 @@ To see the speed configurations your device supports, run:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ethtool <ethX>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -899,17 +850,15 @@ supports WoL, run the following command:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ethtool <ethX>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
 WoL is configured through the ethtool utility. If your Linux distribution does
 not include ethtool, download and install it from the following website:
-\fI\%https://kernel.org/pub/software/network/ethtool/\fP\&.
+\X'tty: link https://kernel.org/pub/software/network/ethtool/'\fI\%https://kernel.org/pub/software/network/ethtool/\fP\X'tty: link'\&.
 .sp
 For instructions on enabling WoL with ethtool, refer to the website listed
 above.
@@ -985,11 +934,9 @@ add support for LRO from the driver. The flag is used by adding
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 make CFLAGS_EXTRA=\(dq\-DIGB_NO_LRO\(dq install
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -1022,11 +969,9 @@ the device:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ethtool \-T <ethX>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -1044,11 +989,9 @@ follows when it is being compiled:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 make CFLAGS_EXTRA=\(dq\-DIGB_PTP\(dq install
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -1066,11 +1009,9 @@ driver by executing:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ethtool \-T <ethX>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .SS Configuring VLAN Tagging on SR\-IOV Enabled Adapter Ports
@@ -1083,11 +1024,9 @@ VLAN\(dq mode):
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ip link set dev <ethX> vf <id> vlan <vlan id>
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -1095,11 +1034,9 @@ For example, the following will configure PF eth0 and the first VF on VLAN 10:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ip link set dev eth0 vf 0 vlan 10
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .SS MAC and VLAN Anti\-Spoofing Feature for VFs
@@ -1113,11 +1050,9 @@ the system log (displayed by the dmesg command):
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 Spoof event(s) detected on VF(n)
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -1173,11 +1108,9 @@ may occur:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 Linux kernel source not configured \- missing version.h
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -1186,11 +1119,9 @@ tree and entering:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 make include/linux/version.h
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .SS Performance degradation with Jumbo Frames
@@ -1219,11 +1150,9 @@ entering the following:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 echo 1 > /proc/sys/net/ipv4/conf/all/arp_filter
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .sp
@@ -1237,11 +1166,9 @@ be made permanent by adding the following line to the file \fB/etc/sysctl.conf\f
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 net.ipv4.conf.all.arp_filter = 1
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .UNINDENT
@@ -1256,11 +1183,9 @@ auto\-negotiation on the same command line:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 ethtool \-A <ethX> autoneg off rx off
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .SS Unplugging network cable while \fBethtool \-p\fP is running
@@ -1281,11 +1206,9 @@ command:
 .INDENT 0.0
 .INDENT 3.5
 .sp
-.nf
-.ft C
+.EX
 make CFLAGS_EXTRA=\-DAX_RELEASE_CODE=1 install
-.ft P
-.fi
+.EE
 .UNINDENT
 .UNINDENT
 .SS Rx page allocation errors
@@ -1309,14 +1232,14 @@ no longer active. Do this by shutting down all VMs and unloading the VF driver.
 .SH SUPPORT
 .sp
 For general information, go to the Intel support website at
-\fI\%https://www.intel.com/support/\fP
+\X'tty: link https://www.intel.com/support/'\fI\%https://www.intel.com/support/\fP\X'tty: link'
 .sp
 or the Intel Ethernet Linux project hosted by GitHub at
-\fI\%https://github.com/intel/ethernet\-linux\-igb\fP
+\X'tty: link https://github.com/intel/ethernet-linux-igb'\fI\%https://github.com/intel/ethernet\-linux\-igb\fP\X'tty: link'
 .sp
 If an issue is identified with the released source code on a supported kernel
 with a supported adapter, contact Intel Customer Support at
-\fI\%https://www.intel.com/content/www/us/en/support/products/36773/ethernet\-products.html\fP
+\X'tty: link https://www.intel.com/content/www/us/en/support/products/36773/ethernet-products.html'\fI\%https://www.intel.com/content/www/us/en/support/products/36773/ethernet\-products.html\fP\X'tty: link'
 .SH LICENSE
 .sp
 This program is free software; you can redistribute it and/or modify it under

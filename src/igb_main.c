@@ -42,7 +42,7 @@
 #define DRV_HW_PERF
 #define VERSION_SUFFIX
 
-#define DRV_VERSION	"5.20.93" VERSION_SUFFIX DRV_DEBUG DRV_HW_PERF
+#define DRV_VERSION	"5.20.99" VERSION_SUFFIX DRV_DEBUG DRV_HW_PERF
 #define DRV_SUMMARY	"Intel(R) Gigabit Ethernet Linux Driver"
 
 char igb_driver_name[] = "igb";
@@ -904,6 +904,7 @@ static void igb_reset_sriov_capability(struct igb_adapter *adapter)
 {
 	struct pci_dev *pdev = adapter->pdev;
 	struct e1000_hw *hw = &adapter->hw;
+	unsigned long flags;
 
 	/* reclaim resources allocated to VFs */
 	if (adapter->vf_data) {
@@ -924,8 +925,14 @@ static void igb_reset_sriov_capability(struct igb_adapter *adapter)
 		igb_disable_mdd(adapter);
 
 		/* free vf data storage */
+		spin_lock_irqsave(&adapter->vfs_lock, flags);
 		kfree(adapter->vf_data);
 		adapter->vf_data = NULL;
+		kfree(adapter->vf_mac_list);
+		adapter->vf_mac_list = NULL;
+		INIT_LIST_HEAD(&adapter->vf_macs.l);
+		adapter->vfs_allocated_count = 0;
+		spin_unlock_irqrestore(&adapter->vfs_lock, flags);
 
 		/* switch rings back to PF ownership */
 		E1000_WRITE_REG(hw, E1000_IOVCTL,
@@ -947,6 +954,8 @@ static void igb_reset_sriov_capability(struct igb_adapter *adapter)
 static void igb_set_sriov_capability(struct igb_adapter *adapter)
 {
 	struct pci_dev *pdev = adapter->pdev;
+	struct vf_mac_filter *mac_list;
+	int num_vf_mac_filters;
 	int old_vfs = 0;
 	int i;
 
@@ -967,6 +976,24 @@ static void igb_set_sriov_capability(struct igb_adapter *adapter)
 				   GFP_KERNEL);
 
 	if (adapter->vf_data) {
+		num_vf_mac_filters = adapter->hw.mac.rar_entry_count -
+				     (1 + IGB_PF_MAC_FILTERS_RESERVED +
+				      adapter->vfs_allocated_count);
+		mac_list = kcalloc(num_vf_mac_filters, sizeof(*mac_list),
+				   GFP_KERNEL);
+		if (mac_list) {
+			adapter->vf_mac_list = mac_list;
+			for (i = 0; i < num_vf_mac_filters; i++, mac_list++) {
+				mac_list->vf = -1;
+				mac_list->free = true;
+				list_add(&mac_list->l, &adapter->vf_macs.l);
+			}
+		} else {
+			/* SR-IOV continues without VF MAC filter support */
+			dev_err(pci_dev_to_dev(pdev),
+				"Unable to allocate memory for VF MAC filter list\n");
+		}
+
 		if (!old_vfs) {
 			if (pci_enable_sriov(pdev,
 					adapter->vfs_allocated_count))
@@ -998,6 +1025,9 @@ static void igb_set_sriov_capability(struct igb_adapter *adapter)
 	}
 
 err_out:
+	kfree(adapter->vf_mac_list);
+	adapter->vf_mac_list = NULL;
+	INIT_LIST_HEAD(&adapter->vf_macs.l);
 	kfree(adapter->vf_data);
 	adapter->vf_data = NULL;
 	adapter->vfs_allocated_count = 0;
@@ -3502,6 +3532,12 @@ static int igb_sw_init(struct igb_adapter *adapter)
 		return -ENOMEM;
 	}
 
+	/* must precede igb_set_sriov_capability(), which populates the list */
+	INIT_LIST_HEAD(&adapter->vf_macs.l);
+
+	/* init spinlock to avoid concurrency of VF resources */
+	spin_lock_init(&adapter->vfs_lock);
+
 	/* These calls may decrease the number of queues */
 	if (hw->mac.type < e1000_i210)
 		igb_set_sriov_capability(adapter);
@@ -4125,7 +4161,8 @@ static inline int igb_set_vf_rlpml(struct igb_adapter *adapter, int size,
 #endif
 	vmolr = E1000_READ_REG(hw, E1000_VMOLR(vfn));
 	vmolr &= ~E1000_VMOLR_RLPML_MASK;
-	vmolr |= size | E1000_VMOLR_LPE;
+	/* only the RLPML field may be influenced by the caller */
+	vmolr |= (size & E1000_VMOLR_RLPML_MASK) | E1000_VMOLR_LPE;
 	E1000_WRITE_REG(hw, E1000_VMOLR(vfn), vmolr);
 
 	return 0;
@@ -4679,10 +4716,15 @@ int igb_available_rars(struct igb_adapter *adapter)
  * traffic.
  */
 static bool igb_mac_entry_can_be_used(const struct igb_mac_addr *entry,
-				      const u8 *addr, const u8 flags)
+				      const u8 *addr, const u8 flags,
+				      const u8 queue)
 {
 	if (!(entry->state & IGB_MAC_STATE_IN_USE))
 		return true;
+
+	/* the PF default slot may only be reassigned to its own queue */
+	if ((entry->state & IGB_MAC_STATE_DEFAULT) && entry->queue != queue)
+		return false;
 
 	if ((entry->state & IGB_MAC_STATE_SRC_ADDR) !=
 	    (flags & IGB_MAC_STATE_SRC_ADDR))
@@ -6741,12 +6783,20 @@ static int igb_set_vf_promisc(struct igb_adapter *adapter, u32 *msgbuf, u32 vf)
 
 #ifdef IGB_ENABLE_VF_PROMISC
 	if (*msgbuf & E1000_VF_SET_PROMISC_UNICAST) {
+		if (!vf_data->trusted) {
+			*msgbuf &= ~E1000_VF_SET_PROMISC_UNICAST;
+			return -EPERM;
+		}
 		vmolr |= E1000_VMOLR_ROPE;
 		vf_data->flags |= IGB_VF_FLAG_UNI_PROMISC;
 		*msgbuf &= ~E1000_VF_SET_PROMISC_UNICAST;
 	}
 #endif
 	if (*msgbuf & E1000_VF_SET_PROMISC_MULTICAST) {
+		if (!vf_data->trusted) {
+			*msgbuf &= ~E1000_VF_SET_PROMISC_MULTICAST;
+			return -EPERM;
+		}
 		vmolr |= E1000_VMOLR_MPME;
 		vf_data->flags |= IGB_VF_FLAG_MULTI_PROMISC;
 		*msgbuf &= ~E1000_VF_SET_PROMISC_MULTICAST;
@@ -8440,7 +8490,8 @@ static bool igb_clean_rx_irq(struct igb_q_vector *q_vector, int budget)
 	unsigned int total_bytes = 0, total_packets = 0;
 	u16 cleaned_count = igb_desc_unused(rx_ring);
 
-	do {
+	/* netpoll polls us with a budget of 0 to clean the Tx path only */
+	while (likely(total_packets < budget)) {
 		struct igb_rx_buffer *rx_buffer;
 		union e1000_adv_rx_desc *rx_desc;
 		struct sk_buff *skb;
@@ -8519,7 +8570,7 @@ static bool igb_clean_rx_irq(struct igb_q_vector *q_vector, int budget)
 #endif
 		/* update budget accounting */
 		total_packets++;
-	} while (likely(total_packets < budget));
+	}
 
 	rx_ring->rx_stats.packets += total_packets;
 	rx_ring->rx_stats.bytes += total_bytes;
@@ -8586,7 +8637,8 @@ static bool igb_clean_rx_irq(struct igb_q_vector *q_vector, int budget)
 	unsigned int total_bytes = 0, total_packets = 0;
 	u16 cleaned_count = igb_desc_unused(rx_ring);
 
-	do {
+	/* netpoll polls us with a budget of 0 to clean the Tx path only */
+	while (likely(total_packets < budget)) {
 		union e1000_adv_rx_desc *rx_desc;
 
 		/* return some buffers to hardware, one at a time is too slow */
@@ -8652,7 +8704,7 @@ static bool igb_clean_rx_irq(struct igb_q_vector *q_vector, int budget)
 
 		/* update budget accounting */
 		total_packets++;
-	} while (likely(total_packets < budget));
+	}
 
 	/* place incomplete frames back on ring for completion */
 	rx_ring->skb = skb;
@@ -9714,14 +9766,16 @@ static int igb_add_mac_filter_flags(struct igb_adapter *adapter,
 				    const u8 flags)
 {
 	struct e1000_hw *hw = &adapter->hw;
+	int rar_entries;
 	int i;
 
 	if (is_zero_ether_addr(addr))
 		return 0;
 
-	for (i = 0; i < hw->mac.rar_entry_count; i++) {
+	rar_entries = hw->mac.rar_entry_count - adapter->vfs_allocated_count;
+	for (i = 0; i < rar_entries; i++) {
 		if (!igb_mac_entry_can_be_used(&adapter->mac_table[i],
-					       addr, flags))
+					       addr, flags, queue))
 			continue;
 		adapter->mac_table[i].state = (IGB_MAC_STATE_MODIFIED |
 						   IGB_MAC_STATE_IN_USE | flags);
@@ -9818,20 +9872,6 @@ static int igb_set_vf_mac_filter(struct igb_adapter *adapter, const int vf,
 	struct vf_mac_filter *entry = NULL;
 	int ret = 0;
 
-	if ((vf_data->flags & IGB_VF_FLAG_PF_SET_MAC) &&
-	    !vf_data->trusted) {
-		dev_warn(&pdev->dev,
-			 "VF %d requested MAC filter but is administratively denied\n",
-			 vf);
-		return -EINVAL;
-	}
-	if (!is_valid_ether_addr(addr)) {
-		dev_warn(&pdev->dev,
-			 "VF %d attempted to set invalid MAC filter\n",
-			 vf);
-		return -EINVAL;
-	}
-
 	switch (info) {
 	case E1000_VF_MAC_FILTER_CLR:
 		/* remove all unicast MAC filters related to the current VF */
@@ -9845,6 +9885,21 @@ static int igb_set_vf_mac_filter(struct igb_adapter *adapter, const int vf,
 		}
 		break;
 	case E1000_VF_MAC_FILTER_ADD:
+		/* untrusted VF may only manage filters for its own address */
+		if (!vf_data->trusted) {
+			dev_warn(&pdev->dev,
+				 "VF %d requested MAC filter but is administratively denied\n",
+				 vf);
+			ret = -EINVAL;
+			break;
+		}
+		if (!is_valid_ether_addr(addr)) {
+			dev_warn(&pdev->dev,
+				 "VF %d attempted to set invalid MAC filter\n",
+				 vf);
+			ret = -EINVAL;
+			break;
+		}
 		/* try to find empty slot in the list */
 		list_for_each(pos, &adapter->vf_macs.l) {
 			entry = list_entry(pos, struct vf_mac_filter, l);
@@ -9985,7 +10040,10 @@ static void igb_rcv_msg_from_vf(struct igb_adapter *adapter, u32 vf)
                 retval = igb_set_vf_multicasts(adapter, msgbuf, vf);
                 break;
         case E1000_VF_SET_LPE:
-                retval = igb_set_vf_rlpml(adapter, msgbuf[1], vf);
+		if (msgbuf[1] > MAX_JUMBO_FRAME_SIZE)
+			retval = -ENOSPC;
+		else
+			retval = igb_set_vf_rlpml(adapter, msgbuf[1], vf);
                 break;
         case E1000_VF_SET_VLAN:
                 retval = -1;
@@ -9997,7 +10055,7 @@ static void igb_rcv_msg_from_vf(struct igb_adapter *adapter, u32 vf)
                 else
 
 #endif
-                        retval = igb_set_vf_vlan(adapter, msgbuf, vf);
+			retval = igb_set_vf_vlan(adapter, msgbuf, vf);
                 break;
         default:
                 dev_err(pci_dev_to_dev(pdev), "Unhandled Msg %08x\n",
@@ -10020,8 +10078,10 @@ static void igb_rcv_msg_from_vf(struct igb_adapter *adapter, u32 vf)
 static void igb_msg_task(struct igb_adapter *adapter)
 {
         struct e1000_hw *hw = &adapter->hw;
+	unsigned long flags;
         u32 vf;
 
+	spin_lock_irqsave(&adapter->vfs_lock, flags);
         for (vf = 0; vf < adapter->vfs_allocated_count; vf++) {
                 /* process any reset requests */
                 if (!e1000_check_for_rst(hw, vf))
@@ -10035,6 +10095,7 @@ static void igb_msg_task(struct igb_adapter *adapter)
                 if (!e1000_check_for_ack(hw, vf))
                         igb_rcv_ack_from_vf(adapter, vf);
         }
+	spin_unlock_irqrestore(&adapter->vfs_lock, flags);
 }
 
 static int igb_set_vf_mac(struct igb_adapter *adapter,
@@ -10282,7 +10343,7 @@ static void igb_vmm_control(struct igb_adapter *adapter)
  */
 static u32 igb_get_os_driver_version(void)
 {
-	static const char driver_version[] = "5.20.93";
+	static const char driver_version[] = "5.20.99";
 	u8 driver_version_num[] = {0, 0, 0, 0};
 	char const *c = driver_version;
 	uint pos;
